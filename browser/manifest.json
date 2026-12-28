@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "NiceTry",
+  "version": "1.0",
+  "description": "A privacy focused browser extension, to shield you from the darkness of the web.",
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": []
+}
