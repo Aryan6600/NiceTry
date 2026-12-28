@@ -1,8 +1,31 @@
+// This is the code where ML model is loaded and inference is done and the result is returned
+// for now i have created a dummy funcition for testing purposes only.
+const DARK_PATTERNS = ["Misdirection","Urgency"]
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.type !== "PAGE_TEXT_EXTRACTED") {
         return;
     }
 
-    console.log("Extracted page text:", message.data);
+    const extracted = message.data
+    if (!sender.tab?.id) return
     console.log("Sent from tab:", sender.tab?.url);
+    const to_paint = {}
+    for(const [id,text] of Object.entries(extracted)){
+        const num = Math.floor(Math.random() * 7)
+        const index = Math.floor(Math.random() * (DARK_PATTERNS.length) )
+        if (num==2){
+            to_paint[id] = DARK_PATTERNS[index]
+        }
+    }
+    console.log("Painting:",to_paint)
+    chrome.storage.session.set({
+        [`nicetry:${sender.tab.id}`]: to_paint
+    });
+    chrome.tabs.sendMessage(sender.tab.id,{
+        type: "PAINT_DARK_PATTERNS",
+        data: to_paint
+    }).catch(err=>{
+        console.error("Could not send the paint message")
+    });
 });

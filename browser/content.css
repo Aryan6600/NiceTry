@@ -1,0 +1,23 @@
+[data-nicetry-pattern] {
+    position: relative;
+}
+
+[data-nicetry-pattern]:hover::after {
+    content: attr(data-nicetry-pattern);
+    position: absolute;
+    z-index: 2147483647;
+    left: 50%;
+    top: calc(100% +8px);
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 260px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    background: #222;
+    color: #fff;
+    font: 12px/1.3 sans-serif;
+    text-align: left;
+    white-space: normal;
+    pointer-events: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
