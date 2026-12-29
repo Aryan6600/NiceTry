@@ -18,5 +18,5 @@
   }
 ],
 "host_permissions": ["<all_urls>"],
- "permissions": ["storage", "tabs"]
+ "permissions": ["storage", "tabs", "webRequest"]
 }
