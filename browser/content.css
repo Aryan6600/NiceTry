@@ -1,5 +1,13 @@
-[data-nicetry-pattern] {
+[data-nicetry-pattern="Urgency"] {
     position: relative;
+    outline: 3px solid #e8a23a;
+    background-color: rgba(232, 162, 58, 0.2);
+}
+
+[data-nicetry-pattern="Misdirection"] {
+    position: relative;
+    outline: 3px solid #e36b63;
+    background-color: rgba(227, 107, 99, 0.2);
 }
 
 [data-nicetry-pattern]:hover::after {
@@ -7,7 +15,7 @@
     position: absolute;
     z-index: 2147483647;
     left: 50%;
-    top: calc(100% +8px);
+    top: calc(100% + 8px);
     transform: translateX(-50%);
     width: max-content;
     max-width: 260px;

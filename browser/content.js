@@ -21,25 +21,25 @@ function extractPageText(){
     console.log(extracted)
 }
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (message.type !== "PAINT_DARK_PATTERNS") {
-        return;
+    if (message.type === "PAINT_DARK_PATTERNS") {
+        paintDarkPatterns(message.data)
+    } else if (message.type === "UNPAINT_DARK_PATTERNS") {
+        unpaintDarkPatterns()
     }
-
-    const dictionary = message.data
-    paintDarkPatterns(dictionary)
-    console.log("Painting Dark Patterns")
 });
 
 function paintDarkPatterns(dictionary){
     for(const [id,type] of Object.entries(dictionary)) {
         const tag = document.querySelector(`[data-nicetry-id="${id}"]`)
         if (!tag) continue
-        console.log(id, type);
         tag.setAttribute("data-nicetry-pattern",type)
-        tag.style.outline = "3px solid orange";
-        tag.style.backgroundColor = "rgba(255, 165, 0, 0.25)";
-        
     }
+}
+
+function unpaintDarkPatterns(){
+    document.querySelectorAll("[data-nicetry-pattern]").forEach((tag) => {
+        tag.removeAttribute("data-nicetry-pattern")
+    })
 }
 
 OnPageLoads()

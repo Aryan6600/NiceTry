@@ -21,11 +21,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     console.log("Painting:",to_paint)
     chrome.storage.session.set({
         [`nicetry:${sender.tab.id}`]: to_paint
-    });
-    chrome.tabs.sendMessage(sender.tab.id,{
-        type: "PAINT_DARK_PATTERNS",
-        data: to_paint
-    }).catch(err=>{
-        console.error("Could not send the paint message")
+    }, () => {
+        const stoppedKey = `nicetry:stopped:${sender.tab.id}`
+        chrome.storage.session.get(stoppedKey, (result) => {
+            if (result[stoppedKey]) return
+            chrome.tabs.sendMessage(sender.tab.id,{
+                type: "PAINT_DARK_PATTERNS",
+                data: to_paint
+            }).catch(err=>{
+                console.error("Could not send the paint message", err)
+            })
+        })
     });
 });
