@@ -66,3 +66,22 @@ body{
     color: var(--baltic-blue);
     font-size: 2em;
 }
+
+#scan_toggle{
+    border: 0;
+    border-radius: 6px;
+    padding: 0.75em 1.5em;
+    background: var(--baltic-blue);
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+#scan_toggle:hover{
+    background: var(--rich-cerulean);
+}
+
+#scan_toggle:focus-visible{
+    outline: 3px solid var(--graphite-darkest);
+    outline-offset: 3px;
+}
