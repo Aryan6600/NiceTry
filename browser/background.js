@@ -7,15 +7,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         return;
     }
 
-    const extracted = message.data
-    if (!sender.tab?.id) return
+    const chunks = message.data
+    if (typeof sender.tab?.id !== "number") return
     console.log("Sent from tab:", sender.tab?.url);
     const to_paint = {}
-    for(const [id,text] of Object.entries(extracted)){
+    for(const [chunkId,text] of Object.entries(chunks)){
         const num = Math.floor(Math.random() * 7)
         const index = Math.floor(Math.random() * (DARK_PATTERNS.length) )
         if (num==2){
-            to_paint[id] = DARK_PATTERNS[index]
+            to_paint[chunkId] = DARK_PATTERNS[index]
         }
     }
     console.log("Painting:",to_paint)

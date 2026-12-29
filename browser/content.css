@@ -1,31 +1,9 @@
-[data-nicetry-pattern="Urgency"] {
-    position: relative;
-    outline: 3px solid #e8a23a;
-    background-color: rgba(232, 162, 58, 0.2);
+::highlight(nicetry-urgency) {
+    background-color: rgba(232, 162, 58, 0.35);
+    text-decoration: underline wavy #a86b12;
 }
 
-[data-nicetry-pattern="Misdirection"] {
-    position: relative;
-    outline: 3px solid #e36b63;
-    background-color: rgba(227, 107, 99, 0.2);
-}
-
-[data-nicetry-pattern]:hover::after {
-    content: attr(data-nicetry-pattern);
-    position: absolute;
-    z-index: 2147483647;
-    left: 50%;
-    top: calc(100% + 8px);
-    transform: translateX(-50%);
-    width: max-content;
-    max-width: 260px;
-    padding: 6px 8px;
-    border-radius: 4px;
-    background: #222;
-    color: #fff;
-    font: 12px/1.3 sans-serif;
-    text-align: left;
-    white-space: normal;
-    pointer-events: none;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+::highlight(nicetry-misdirection) {
+    background-color: rgba(227, 107, 99, 0.4);
+    text-decoration: underline wavy #b7423a;
 }

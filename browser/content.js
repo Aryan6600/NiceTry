@@ -1,3 +1,11 @@
+const chunkRanges = new Map()
+const CHUNK_SIZE = 4
+const CHUNK_OVERLAP = 2
+const CHUNK_STEP = CHUNK_SIZE - CHUNK_OVERLAP
+let highlightedRanges = []
+let tooltipHost
+let tooltipLabel
+
 function OnPageLoads(){
     if(document.readyState=="complete"){
         extractPageText();
@@ -8,18 +16,53 @@ function OnPageLoads(){
 
 function extractPageText(){
     const extracted = {}
-    const all_elements = document.querySelectorAll('*')
-    all_elements.forEach((element,index)=>{
-        element.setAttribute('data-nicetry-id',index)
-        const text_content = (element.innerText ?? element.textContent ?? "").trim()
-        if (text_content != "") extracted[index] = text_content
-    })
+    const uniqueChunkIds = new Map()
+    const words = []
+    chunkRanges.clear()
+
+    if (!document.body) return
+
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    let node
+    while ((node = walker.nextNode())) {
+        const element = node.parentElement
+        if (!element || element.closest("script, style, noscript, template")) continue
+
+        const text = node.textContent
+        const wordPattern = /\S+/g
+        let match
+        while ((match = wordPattern.exec(text)) !== null) {
+            words.push({word: match[0], node, start: match.index, end: match.index + match[0].length})
+        }
+    }
+    console.log(words)
+
+    for (let start = 0; start + CHUNK_SIZE <= words.length; start += CHUNK_STEP) {
+        const chunkWords = words.slice(start, start + CHUNK_SIZE)
+        const text = chunkWords.map(({word}) => word).join(" ")
+        const normalizedText = text.toLowerCase()
+        let chunkId = uniqueChunkIds.get(normalizedText)
+
+        if (!chunkId) {
+            chunkId = `chunk-${uniqueChunkIds.size}`
+            uniqueChunkIds.set(normalizedText, chunkId)
+            extracted[chunkId] = text
+            chunkRanges.set(chunkId, [])
+        }
+
+        const range = document.createRange()
+        range.setStart(chunkWords[0].node, chunkWords[0].start)
+        const lastWord = chunkWords[CHUNK_SIZE - 1]
+        range.setEnd(lastWord.node, lastWord.end)
+        chunkRanges.get(chunkId).push(range)
+    }
+
     chrome.runtime.sendMessage({
         type: "PAGE_TEXT_EXTRACTED",
         data: extracted
     });
-    console.log(extracted)
 }
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.type === "PAINT_DARK_PATTERNS") {
         paintDarkPatterns(message.data)
@@ -29,17 +72,124 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 function paintDarkPatterns(dictionary){
-    for(const [id,type] of Object.entries(dictionary)) {
-        const tag = document.querySelector(`[data-nicetry-id="${id}"]`)
-        if (!tag) continue
-        tag.setAttribute("data-nicetry-pattern",type)
+    if (!window.CSS?.highlights || typeof Highlight === "undefined") {
+        console.error("CSS Custom Highlights are not supported in this browser")
+        return
     }
+
+    unpaintDarkPatterns()
+    const rangesByPattern = {
+        Urgency: [],
+        Misdirection: []
+    }
+
+    for(const [chunkId,type] of Object.entries(dictionary)) {
+        if (!Object.hasOwn(rangesByPattern, type)) continue
+        rangesByPattern[type].push(...(chunkRanges.get(chunkId) ?? []))
+    }
+
+    for (const [pattern, ranges] of Object.entries(rangesByPattern)) {
+        if (ranges.length > 0) {
+            window.CSS.highlights.set(`nicetry-${pattern.toLowerCase()}`, new Highlight(...ranges))
+        }
+    }
+
+    highlightedRanges = Object.entries(dictionary).flatMap(([chunkId, pattern]) => {
+        if (!Object.hasOwn(rangesByPattern, pattern)) return []
+        return (chunkRanges.get(chunkId) ?? []).map((range) => ({range, pattern}))
+    })
 }
 
 function unpaintDarkPatterns(){
+    window.CSS?.highlights?.delete("nicetry-urgency")
+    window.CSS?.highlights?.delete("nicetry-misdirection")
+    highlightedRanges = []
+    hideTooltip()
     document.querySelectorAll("[data-nicetry-pattern]").forEach((tag) => {
         tag.removeAttribute("data-nicetry-pattern")
     })
 }
+
+function getCaretPosition(x, y){
+    if (document.caretPositionFromPoint) {
+        const position = document.caretPositionFromPoint(x, y)
+        if (position) return {node: position.offsetNode, offset: position.offset}
+    }
+
+    const range = document.caretRangeFromPoint?.(x, y)
+    if (range) return {node: range.startContainer, offset: range.startOffset}
+    return null
+}
+
+function handlePointerMove(event){
+    const position = getCaretPosition(event.clientX, event.clientY)
+    if (!position) {
+        hideTooltip()
+        return
+    }
+
+    const patterns = new Set()
+    highlightedRanges.forEach(({range, pattern}) => {
+        if (range.comparePoint(position.node, position.offset) === 0) {
+            patterns.add(pattern)
+        }
+    })
+
+    if (patterns.size === 0) {
+        hideTooltip()
+        return
+    }
+
+    showTooltip(Array.from(patterns).join(", "), event.clientX, event.clientY)
+}
+
+function showTooltip(text, x, y){
+    if (!tooltipHost?.isConnected) {
+        tooltipHost = document.createElement("div")
+        tooltipHost.setAttribute("data-nicetry-tooltip-host", "")
+        tooltipHost.style.cssText = [
+            "all: initial !important",
+            "position: fixed !important",
+            "display: block !important",
+            "z-index: 2147483647 !important",
+            "pointer-events: none !important",
+            "visibility: hidden !important"
+        ].join(";")
+
+        const shadow = tooltipHost.attachShadow({mode: "closed"})
+        tooltipLabel = document.createElement("div")
+        tooltipLabel.style.cssText = [
+            "max-width: 280px",
+            "padding: 6px 8px",
+            "border-radius: 4px",
+            "background: #222",
+            "color: #fff",
+            "font: 12px/1.3 sans-serif",
+            "box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3)",
+            "white-space: normal"
+        ].join(";")
+        shadow.append(tooltipLabel)
+        document.documentElement.append(tooltipHost)
+    }
+
+    tooltipLabel.textContent = text
+    const bounds = tooltipHost.getBoundingClientRect()
+    const left = Math.min(x + 12, window.innerWidth - bounds.width - 8)
+    const top = Math.min(y + 16, window.innerHeight - bounds.height - 8)
+    tooltipHost.style.setProperty("left", `${Math.max(8, left)}px`, "important")
+    tooltipHost.style.setProperty("top", `${Math.max(8, top)}px`, "important")
+    tooltipHost.style.setProperty("visibility", "visible", "important")
+}
+
+function hideTooltip(){
+    tooltipHost?.style.setProperty("visibility", "hidden", "important")
+}
+
+document.addEventListener("pointermove", handlePointerMove, true)
+document.addEventListener("pointerout", (event) => {
+    if (!event.relatedTarget) hideTooltip()
+}, true)
+window.addEventListener("blur", hideTooltip)
+window.addEventListener("scroll", hideTooltip, true)
 
 OnPageLoads()
