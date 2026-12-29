@@ -34,3 +34,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         })
     });
 });
+
+chrome.webRequest.onCompleted.addListener((details) => {
+    if (details.tabId < 0) return
+
+    chrome.tabs.sendMessage(details.tabId, {
+        type: "API_REQUEST_COMPLETED"
+    }).catch((error) => {
+        console.error("Could not request page re-extraction", error)
+    })
+}, {
+    urls: ["http://*/*", "https://*/*"],
+    types: ["xmlhttprequest"]
+})

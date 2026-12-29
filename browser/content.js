@@ -2,6 +2,7 @@ const chunkRanges = new Map()
 const CHUNK_SIZE = 4
 const CHUNK_OVERLAP = 2
 const CHUNK_STEP = CHUNK_SIZE - CHUNK_OVERLAP
+const API_REEXTRACT_DELAY_MS = 250
 let highlightedRanges = []
 let tooltipHost
 let tooltipLabel
@@ -35,8 +36,6 @@ function extractPageText(){
             words.push({word: match[0], node, start: match.index, end: match.index + match[0].length})
         }
     }
-    console.log(words)
-
     for (let start = 0; start + CHUNK_SIZE <= words.length; start += CHUNK_STEP) {
         const chunkWords = words.slice(start, start + CHUNK_SIZE)
         const text = chunkWords.map(({word}) => word).join(" ")
@@ -68,6 +67,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         paintDarkPatterns(message.data)
     } else if (message.type === "UNPAINT_DARK_PATTERNS") {
         unpaintDarkPatterns()
+    } else if (message.type === "API_REQUEST_COMPLETED") {
+        window.setTimeout(extractPageText, API_REEXTRACT_DELAY_MS)
     }
 });
 
