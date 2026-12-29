@@ -12,9 +12,7 @@ This project was submitted to the CodeSolstice Hackathon, organised by Society T
 
 The following video will demonstrate NiceTry in action and show how it highlights dark patterns on websites.
 
-> **Demo video placeholder:** Video coming soon.
-
-<!-- Replace this placeholder with the recorded demo video embed or link. -->
+[![Watch NiceTry in action on YouTube](https://img.youtube.com/vi/U0QAd_39yM0/hqdefault.jpg)](https://www.youtube.com/watch?v=U0QAd_39yM0)
 
 ## How to Use NiceTry
 
@@ -30,9 +28,11 @@ The following video will demonstrate NiceTry in action and show how it highlight
 4. Select **Load unpacked** and choose the `browser` directory from the cloned repository.
 5. Open the extension popup and browse to a website to use NiceTry.
 
-> **How-to video placeholder:** Video coming soon.
+[![Watch how to install NiceTry on YouTube](https://img.youtube.com/vi/B4iBWPO-RL0/hqdefault.jpg)](https://www.youtube.com/watch?v=B4iBWPO-RL0)
 
-<!-- Replace this placeholder with the recorded usage video embed or link. -->
+## AI Use Disclaimer
+
+The project idea was iterated on using Google's Gemini Helium model, and this README was written by Copilot. For the browser extension, Aryan6600 decided the logic flow, while AI was used as a throughput multiplier for repetitive implementation tasks, such as creating the popup layout.
 
 ## Contributors
 
