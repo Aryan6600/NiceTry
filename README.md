@@ -34,9 +34,6 @@ The following video will demonstrate NiceTry in action and show how it highlight
 
 [![Video thumbnail: How to install NiceTry as an unpacked Chrome extension](https://img.youtube.com/vi/B4iBWPO-RL0/hqdefault.jpg)](https://www.youtube.com/watch?v=B4iBWPO-RL0)
 
-## Future Work
-
-- Improve model accuracy by retraining on a more balanced dataset. The current training data is highly imbalanced, especially for rare dark-pattern categories.
 
 ## AI Use Disclaimer
 
