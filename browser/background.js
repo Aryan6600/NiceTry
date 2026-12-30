@@ -1,6 +1,11 @@
-importScripts("lib/ort.min.js", "categories.js")
+import * as ort from "./lib/ort.wasm.bundle.min.mjs"
+import "./categories.js"
 
-ort.env.wasm.wasmPaths = chrome.runtime.getURL("lib/")
+const DARK_PATTERNS = globalThis.DARK_PATTERNS
+
+ort.env.wasm.wasmPaths = {
+    wasm: chrome.runtime.getURL("lib/ort-wasm-simd-threaded.wasm")
+}
 ort.env.wasm.numThreads = 1
 ort.env.wasm.proxy = false
 
@@ -8,7 +13,7 @@ const NON_DARK_PATTERN = DARK_PATTERNS["1"]
 const PAINTABLE_DARK_PATTERN_LABELS = Object.values(DARK_PATTERNS)
     .filter((label) => label !== NON_DARK_PATTERN)
 // Only send labels above this probability to the page for painting.
-const MINIMUM_PAINT_CONFIDENCE = 0.4
+const MINIMUM_PAINT_CONFIDENCE = 0.4;
 let modelSessionPromise
 
 function getModelSession() {

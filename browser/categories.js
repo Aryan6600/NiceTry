@@ -1,4 +1,4 @@
-const DARK_PATTERNS = {
+globalThis.DARK_PATTERNS = {
     "0": "Sneaking",
     "1": "Not Dark Pattern",
     "2": "Misdirection",

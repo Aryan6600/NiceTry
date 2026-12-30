@@ -1,9 +1,8 @@
-const blockRanges = new Map()
+const chunkRanges = new Map()
+const CHUNK_SIZE = 4
+const CHUNK_OVERLAP = 2
+const CHUNK_STEP = CHUNK_SIZE - CHUNK_OVERLAP
 const API_REEXTRACT_DELAY_MS = 250
-const BLOCK_SELECTOR = [
-    "p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "button", "a", "label",
-    "blockquote", "figcaption", "summary", "dt", "dd", "div", "section", "article"
-].join(", ")
 let highlightedRanges = []
 let paintData = {}
 let tooltipHost
@@ -19,9 +18,9 @@ function OnPageLoads(){
 
 function extractPageText(){
     const extracted = {}
-    const uniqueBlocksByText = new Map()
-    const blockContent = new Map()
-    blockRanges.clear()
+    const uniqueChunkIds = new Map()
+    const words = []
+    chunkRanges.clear()
 
     if (!document.body) return
 
@@ -31,41 +30,36 @@ function extractPageText(){
         const element = node.parentElement
         if (!element || element.closest("script, style, noscript, template") || !isVisibleText(element)) continue
 
-        // Keep each text node with its nearest block instead of flattening the whole page.
-        const block = element.closest(BLOCK_SELECTOR) ?? (element === document.body ? null : element)
-        if (!block) continue
-
-        let content = blockContent.get(block)
-        if (!content) {
-            content = { words: [], ranges: [] }
-            blockContent.set(block, content)
-        }
-
         const wordPattern = /\S+/g
         let match
         while ((match = wordPattern.exec(node.textContent)) !== null) {
-            content.words.push(match[0])
-
-            const range = document.createRange()
-            range.setStart(node, match.index)
-            range.setEnd(node, match.index + match[0].length)
-            content.ranges.push(range)
+            words.push({
+                word: match[0],
+                node,
+                start: match.index,
+                end: match.index + match[0].length
+            })
         }
     }
 
-    for (const content of blockContent.values()) {
-        const text = content.words.join(" ")
+    for (let start = 0; start + CHUNK_SIZE <= words.length; start += CHUNK_STEP) {
+        const chunkWords = words.slice(start, start + CHUNK_SIZE)
+        const text = chunkWords.map(({word}) => word).join(" ")
         const normalizedText = text.toLowerCase()
-        let blockId = uniqueBlocksByText.get(normalizedText)
+        let chunkId = uniqueChunkIds.get(normalizedText)
 
-        if (blockId === undefined) {
-            blockId = `block-${uniqueBlocksByText.size}`
-            uniqueBlocksByText.set(normalizedText, blockId)
-            extracted[blockId] = text
-            blockRanges.set(blockId, [])
+        if (chunkId === undefined) {
+            chunkId = `chunk-${uniqueChunkIds.size}`
+            uniqueChunkIds.set(normalizedText, chunkId)
+            extracted[chunkId] = text
+            chunkRanges.set(chunkId, [])
         }
 
-        blockRanges.get(blockId).push(...content.ranges)
+        const range = document.createRange()
+        range.setStart(chunkWords[0].node, chunkWords[0].start)
+        const lastWord = chunkWords[CHUNK_SIZE - 1]
+        range.setEnd(lastWord.node, lastWord.end)
+        chunkRanges.get(chunkId).push(range)
     }
 
     chrome.runtime.sendMessage({
@@ -111,9 +105,9 @@ function paintDarkPatterns(){
         Object.values(DARK_PATTERNS).map((pattern) => [pattern, []])
     )
 
-    for(const [blockId,type] of Object.entries(paintData)) {
+    for(const [chunkId,type] of Object.entries(paintData)) {
         if (!Object.hasOwn(rangesByPattern, type)) continue
-        rangesByPattern[type].push(...(blockRanges.get(blockId) ?? []))
+        rangesByPattern[type].push(...(chunkRanges.get(chunkId) ?? []))
     }
 
     for (const [pattern, ranges] of Object.entries(rangesByPattern)) {
@@ -122,9 +116,9 @@ function paintDarkPatterns(){
         }
     }
 
-    highlightedRanges = Object.entries(paintData).flatMap(([blockId, pattern]) => {
+    highlightedRanges = Object.entries(paintData).flatMap(([chunkId, pattern]) => {
         if (!Object.hasOwn(rangesByPattern, pattern)) return []
-        return (blockRanges.get(blockId) ?? []).map((range) => ({range, pattern}))
+        return (chunkRanges.get(chunkId) ?? []).map((range) => ({range, pattern}))
     })
 }
 
@@ -141,6 +135,15 @@ function unpaintDarkPatterns(){
 
 function getHighlightName(pattern){
     return `nicetry-${pattern.toLowerCase().replace(/\s+/g, "-")}`
+}
+
+function isValidBoundaryPoint(node, offset){
+    if (!node || !Number.isInteger(offset) || offset < 0) return false
+
+    const boundaryLength = typeof node.length === "number"
+        ? node.length
+        : node.childNodes.length
+    return offset <= boundaryLength
 }
 
 function isVisibleText(element){
@@ -161,11 +164,15 @@ function isVisibleText(element){
 function getCaretPosition(x, y){
     if (document.caretPositionFromPoint) {
         const position = document.caretPositionFromPoint(x, y)
-        if (position) return {node: position.offsetNode, offset: position.offset}
+        if (position && isValidBoundaryPoint(position.offsetNode, position.offset)) {
+            return {node: position.offsetNode, offset: position.offset}
+        }
     }
 
     const range = document.caretRangeFromPoint?.(x, y)
-    if (range) return {node: range.startContainer, offset: range.startOffset}
+    if (range && isValidBoundaryPoint(range.startContainer, range.startOffset)) {
+        return {node: range.startContainer, offset: range.startOffset}
+    }
     return null
 }
 
