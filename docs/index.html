@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f0e8">
-  <meta name="description" content="NiceTry is an open-source browser extension that helps you spot dark patterns while browsing.">
+  <meta name="description" content="NiceTry is an AI-powered browser extension that helps you detect dark patterns and make more informed choices while browsing.">
   <title>NiceTry — A field guide to dark patterns</title>
   <style>
     :root {
@@ -18,7 +18,7 @@
       --lime: #285d48;
       --lime-dark: #e1e9df;
       --orange: #b44935;
-      --radius: 10px;
+      --radius: 2px;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-synthesis: none;
       text-rendering: optimizeLegibility;
@@ -59,7 +59,7 @@
       z-index: 5;
       top: 0;
       border-bottom: 1px solid var(--line);
-      background: rgba(243, 240, 232, 0.96);
+      background: var(--bg);
     }
 
     .nav {
@@ -86,7 +86,7 @@
       width: 34px;
       height: 34px;
       place-items: center;
-      border-radius: 11px;
+      border-radius: 2px;
       background: var(--lime);
       color: #fffdf8;
       font-size: 1.15rem;
@@ -115,7 +115,7 @@
     .nav-links .repo-link {
       padding: 9px 14px;
       border: 1px solid var(--line);
-      border-radius: 999px;
+      border-radius: 2px;
       color: var(--text);
     }
 
@@ -136,23 +136,21 @@
     }
 
     .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      margin: 0 0 20px;
-      color: var(--orange);
-      font-size: 0.75rem;
-      font-weight: 800;
-      letter-spacing: 0.13em;
-      text-transform: uppercase;
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0;
     }
 
-    .eyebrow::before {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--orange);
-      content: "";
+    .hero-tagline {
+      max-width: 550px;
+      margin: 0 0 24px;
+      padding-left: 14px;
+      border-left: 2px solid var(--orange);
+      color: var(--muted);
+      font-size: clamp(1rem, 1.6vw, 1.15rem);
+      line-height: 1.5;
     }
 
     h1,
@@ -198,7 +196,7 @@
       gap: 9px;
       padding: 10px 17px;
       border: 1px solid transparent;
-      border-radius: 5px;
+      border-radius: 2px;
       background: var(--lime);
       color: #fffdf8;
       font-size: 0.92rem;
@@ -224,11 +222,10 @@
 
     .video-frame {
       overflow: hidden;
-      padding: 8px;
-      border: 1px solid #b7b2a7;
+      padding: 0;
+      border: 1px solid var(--line);
       border-radius: var(--radius);
       background: var(--panel);
-      box-shadow: 0 12px 30px rgba(32, 39, 31, 0.08);
     }
 
     .video-player {
@@ -236,7 +233,7 @@
       width: 100%;
       aspect-ratio: 16 / 9;
       border: 0;
-      border-radius: 5px;
+      border-radius: 0;
       background: #20271f;
     }
 
@@ -248,8 +245,7 @@
       padding: 14px 8px 7px;
       color: var(--muted);
       font-size: 0.82rem;
-      text-transform: uppercase;
-      letter-spacing: 0.07em;
+      letter-spacing: 0.02em;
     }
 
     .video-caption strong {
@@ -267,12 +263,12 @@
       display: flex;
       flex-wrap: wrap;
       gap: 0;
-      margin-top: 30px;
+      margin-top: 26px;
+      border-top: 1px solid var(--line);
     }
 
     .fact {
-      padding: 3px 14px;
-      border-left: 2px solid var(--orange);
+      padding: 9px 14px 0 0;
       color: var(--muted);
       font-size: 0.78rem;
     }
@@ -281,9 +277,10 @@
       max-width: 500px;
       margin-top: 26px;
       padding: 16px 18px;
-      border: 1px solid var(--line);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
       border-left: 3px solid var(--orange);
-      background: var(--panel);
+      background: transparent;
     }
 
     .signal-meta {
@@ -434,9 +431,7 @@
       width: 34px;
       height: 34px;
       place-items: center;
-      border: 1px solid #d5b8ad;
-      border-radius: 4px;
-      background: #f2e4de;
+      border-left: 2px solid var(--orange);
       color: var(--orange);
       font-size: 0.9rem;
     }
@@ -519,7 +514,7 @@
     .credit {
       padding: 18px 20px;
       border-left: 2px solid var(--lime);
-      background: var(--panel);
+      background: transparent;
     }
 
     .credit p {
@@ -644,12 +639,11 @@
       }
 
       .video-frame {
-        padding: 5px;
-        border-radius: 17px;
+        border-radius: 2px;
       }
 
       .video-player {
-        border-radius: 12px;
+        border-radius: 0;
       }
 
       .video-caption {
@@ -730,7 +724,7 @@
     <section class="hero wrap" aria-labelledby="hero-title">
       <div class="hero-grid">
         <div>
-          <p class="eyebrow">A field guide to persuasive interfaces</p>
+          <p class="hero-tagline">A privacy focused browser extension, to shield you from the darkness of the web.</p>
           <h1 id="hero-title">See through <span>dark patterns.</span></h1>
           <p class="hero-copy">
             NiceTry checks the language websites use to rush, steer, or corner you.
@@ -758,14 +752,15 @@
         <div class="video-frame">
           <iframe
             class="video-player"
-            src="https://www.youtube-nocookie.com/embed/U0QAd_39yM0?rel=0"
+            src="https://www.youtube-nocookie.com/embed/URvDXwr3TBE?rel=0"
             title="NiceTry demo: detecting and highlighting dark patterns on websites"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            referrerpolicy="unsafe-url"
+            referrerpolicy="strict-origin-when-cross-origin"
             allowfullscreen>
           </iframe>
           <div class="video-caption">
             <strong>NiceTry in action</strong>
+            <a href="https://youtu.be/URvDXwr3TBE" target="_blank" rel="noopener noreferrer">Can’t play? Watch on YouTube ↗</a>
           </div>
         </div>
       </div>
@@ -798,7 +793,7 @@
             src="https://www.youtube-nocookie.com/embed/B4iBWPO-RL0?rel=0"
             title="NiceTry installation guide for Helium, a Chromium-based browser"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            referrerpolicy="unsafe-url"
+            referrerpolicy="strict-origin-when-cross-origin"
             loading="lazy"
             allowfullscreen>
           </iframe>
@@ -881,18 +876,18 @@
         <div class="section-heading">
           <p class="eyebrow">The people behind the project</p>
           <h2 id="credits-title">Credits</h2>
-          <p>NiceTry was submitted to the CodeSolstice Hackathon, organized by Society TDS of NSUT.</p>
+          <p>NiceTry was submitted to the CodeSolstice Hackathon, organised by Society TDS of NSUT.</p>
         </div>
         <div class="credits">
           <article class="credit">
-            <p><strong>Anik Kumar</strong> (<a href="https://github.com/anikkumarbest" target="_blank" rel="noopener noreferrer">@anikkumarbest</a>) trained the classification model and converted it to ONNX format for use in the extension.</p>
+            <p><strong>Anik Kumar</strong> (<a href="https://github.com/anikkumarbest" target="_blank" rel="noopener noreferrer">@anikkumarbest</a>) trained the ML model for classifying text as dark patterns and converted it to ONNX format.</p>
           </article>
           <article class="credit">
-            <p><strong>Aryan Tiwari</strong> (<a href="https://github.com/Aryan6600" target="_blank" rel="noopener noreferrer">@Aryan6600</a>) built the extension frontend and integrated the model.</p>
+            <p><strong>Aryan Tiwari</strong> (<a href="https://github.com/Aryan6600" target="_blank" rel="noopener noreferrer">@Aryan6600</a>) built the extension frontend and embedded the trained model in the extension.</p>
           </article>
         </div>
         <p class="ai-disclaimer">
-          <strong>AI use:</strong> The project idea was iterated on with Google's Gemini Helium model. Aryan Tiwari decided the extension's logic flow, with AI used to accelerate repetitive implementation work.
+          <strong>AI use:</strong> The project idea was iterated on using Google's Gemini Helium model. Aryan Tiwari decided the extension's logic flow, while AI accelerated repetitive implementation tasks such as creating the popup layout. ChatGPT supported debugging and research about model training; GitHub Copilot supported browser-extension research and debugging, and created the product page and README.
         </p>
       </div>
     </section>

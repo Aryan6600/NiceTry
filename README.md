@@ -8,13 +8,15 @@ NiceTry is an AI-powered browser extension designed to detect dark patterns on w
 
 This project was submitted to the CodeSolstice Hackathon, organised by Society TDS of NSUT.
 
+The submitted presentation is available in [docs/!SubmissionPPT.pdf](docs/%21SubmissionPPT.pdf).
+
 ## Extension in Action
 
 The following video will demonstrate NiceTry in action and show how it highlights dark patterns on websites.
 
 ### Demo: Detecting and highlighting dark patterns
 
-[![Video thumbnail: NiceTry detects and highlights dark patterns on websites](https://img.youtube.com/vi/U0QAd_39yM0/hqdefault.jpg)](https://www.youtube.com/watch?v=U0QAd_39yM0)
+[![Video thumbnail: NiceTry detects and highlights dark patterns on websites](https://img.youtube.com/vi/URvDXwr3TBE/hqdefault.jpg)](https://youtu.be/URvDXwr3TBE)
 
 ## How to Use NiceTry
 
@@ -39,7 +41,12 @@ The following video will demonstrate NiceTry in action and show how it highlight
 
 The project idea was iterated on using Google's Gemini Helium model, and this README was written by Copilot. For the browser extension, Aryan6600 decided the logic flow, while AI was used as a throughput multiplier for repetitive implementation tasks, such as creating the popup layout.
 
+AI tools used:
+- Google Gemini : For iterating over the ideas for this hackathon and this project.
+- ChatGPT: For debugging and research about training ML model.
+- Github Copilot: For research and debugging about browser extension, and creating the product page. 
+
 ## Contributors
 
-- **Anik Kumar ([anikkumarbest](https://github.com/anikkumarbest))** - Trained the ML model responsible for classifying text as dark patterns and converted it to ONNX format for embedding in the extension.
-- **Aryan Tiwari ([Aryan6600](https://github.com/Aryan6600))** - Built the extension frontend and embedded the model in the extension.
+- **Anik Kumar ([anikkumarbest](https://github.com/anikkumarbest))** - Trained the ML model for classifying text as dark patterns, converted it to ONNX format.
+- **Aryan Tiwari ([Aryan6600](https://github.com/Aryan6600))** - Built the extension frontend and embedded the trained model in the extension.

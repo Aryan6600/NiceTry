@@ -28,6 +28,7 @@ function extractPageText(){
     let node
     while ((node = walker.nextNode())) {
         const element = node.parentElement
+        // ignores the text inside these tags.
         if (!element || element.closest("script, style, noscript, template") || !isVisibleText(element)) continue
 
         const wordPattern = /\S+/g
@@ -62,7 +63,7 @@ function extractPageText(){
         chunkRanges.get(chunkId).push(range)
     }
 
-    chrome.runtime.sendMessage({
+    chrome.runtime.sendMessage({ // send the extracted text to the service worker, which has ML model loaded to classify the incoming data.
         type: "PAGE_TEXT_EXTRACTED",
         data: extracted
     }).then((response) => {
@@ -76,10 +77,11 @@ function extractPageText(){
             console.error("Background returned an invalid page-classification response", response)
             return
         }
-
+        // when the response is received from the service worker, save the data 
         // Keep the latest results locally so the popup only needs to request a repaint.
         paintData = response.data
         // The background's response avoids a separate paint-message round trip.
+        // only paint if the nicetry:stopped:${tab.id} is not set, or set to false.
         if (response.paint) paintDarkPatterns()
     }).catch((error) => {
         console.error("Could not request page text classification", error)
@@ -87,7 +89,9 @@ function extractPageText(){
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (message.type === "UNPAINT_DARK_PATTERNS") {
+     if (message.type === "PAINT_DARK_PATTERNS") {
+        paintDarkPatterns()
+    } else if (message.type === "UNPAINT_DARK_PATTERNS") {
         unpaintDarkPatterns()
     } else if (message.type === "API_REQUEST_COMPLETED") {
         window.setTimeout(extractPageText, API_REEXTRACT_DELAY_MS)
