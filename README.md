@@ -10,6 +10,8 @@ This project was submitted to the CodeSolstice Hackathon, organised by Society T
 
 The submitted presentation is available in [docs/!SubmissionPPT.pdf](docs/%21SubmissionPPT.pdf).
 
+Project website live [here](https://aryan6600.github.io/NiceTry/).
+
 ## Extension in Action
 
 The following video will demonstrate NiceTry in action and show how it highlights dark patterns on websites.
