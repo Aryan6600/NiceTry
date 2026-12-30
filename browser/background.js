@@ -7,6 +7,8 @@ ort.env.wasm.proxy = false
 const NON_DARK_PATTERN = DARK_PATTERNS["1"]
 const PAINTABLE_DARK_PATTERN_LABELS = Object.values(DARK_PATTERNS)
     .filter((label) => label !== NON_DARK_PATTERN)
+// Only send labels above this probability to the page for painting.
+const MINIMUM_PAINT_CONFIDENCE = 0.4
 let modelSessionPromise
 
 function getModelSession() {
@@ -70,33 +72,45 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const tabId = sender.tab?.id
     if (typeof tabId !== "number") return
 
-    const chunks = message.data
-    if (chunks === null || typeof chunks !== "object" || Array.isArray(chunks)) {
-        sendResponse({ error: "PAGE_TEXT_EXTRACTED requires a chunk object" })
+    const textByBlock = message.data
+    if (textByBlock === null || typeof textByBlock !== "object" || Array.isArray(textByBlock)) {
+        sendResponse({ error: "PAGE_TEXT_EXTRACTED requires a block-text object" })
         return
     }
 
-    const chunkEntries = Object.entries(chunks)
-    if (chunkEntries.some(([, text]) => typeof text !== "string")) {
-        sendResponse({ error: "PAGE_TEXT_EXTRACTED chunks must contain strings" })
+    const textEntries = Object.entries(textByBlock)
+    if (textEntries.some(([, text]) => typeof text !== "string")) {
+        sendResponse({ error: "PAGE_TEXT_EXTRACTED entries must contain strings" })
         return
     }
 
     console.log("Sent from tab:", sender.tab?.url)
-    const predictions = chunkEntries.length === 0
-        ? Promise.resolve([])
-        : predictText(chunkEntries.map(([, text]) => text)).then(({ labels }) => labels)
+    const predictions = textEntries.length === 0
+        ? Promise.resolve({ labels: [], probabilities: [] })
+        : predictText(textEntries.map(([, text]) => text))
 
-    predictions.then((labels) => {
-        if (labels.length !== chunkEntries.length) {
-            throw new Error("The model returned a different number of labels than input chunks")
+    predictions.then(({ labels, probabilities }) => {
+        if (labels.length !== textEntries.length) {
+            throw new Error("The model returned a different number of labels than input text entries")
+        }
+
+        const classCount = Object.keys(DARK_PATTERNS).length
+        if (probabilities.length !== labels.length * classCount) {
+            throw new Error("The model returned an unexpected probability count")
         }
 
         const to_paint = {}
-        chunkEntries.forEach(([chunkId], index) => {
+        textEntries.forEach(([blockId], index) => {
             const label = labels[index]
-            if (PAINTABLE_DARK_PATTERN_LABELS.includes(label)) {
-                to_paint[chunkId] = label
+            const probabilityStart = index * classCount
+            const confidence = Math.max(
+                ...probabilities.slice(probabilityStart, probabilityStart + classCount)
+            )
+            if (
+                confidence >= MINIMUM_PAINT_CONFIDENCE &&
+                PAINTABLE_DARK_PATTERN_LABELS.includes(label)
+            ) {
+                to_paint[blockId] = label
             }
         })
 

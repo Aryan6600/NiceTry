@@ -12,7 +12,9 @@ This project was submitted to the CodeSolstice Hackathon, organised by Society T
 
 The following video will demonstrate NiceTry in action and show how it highlights dark patterns on websites.
 
-[![Watch NiceTry in action on YouTube](https://img.youtube.com/vi/U0QAd_39yM0/hqdefault.jpg)](https://www.youtube.com/watch?v=U0QAd_39yM0)
+### Demo: Detecting and highlighting dark patterns
+
+[![Video thumbnail: NiceTry detects and highlights dark patterns on websites](https://img.youtube.com/vi/U0QAd_39yM0/hqdefault.jpg)](https://www.youtube.com/watch?v=U0QAd_39yM0)
 
 ## How to Use NiceTry
 
@@ -28,7 +30,13 @@ The following video will demonstrate NiceTry in action and show how it highlight
 4. Select **Load unpacked** and choose the `browser` directory from the cloned repository.
 5. Open the extension popup and browse to a website to use NiceTry.
 
-[![Watch how to install NiceTry on YouTube](https://img.youtube.com/vi/B4iBWPO-RL0/hqdefault.jpg)](https://www.youtube.com/watch?v=B4iBWPO-RL0)
+### Installation tutorial: Loading NiceTry in Helium(Chromium-based)
+
+[![Video thumbnail: How to install NiceTry as an unpacked Chrome extension](https://img.youtube.com/vi/B4iBWPO-RL0/hqdefault.jpg)](https://www.youtube.com/watch?v=B4iBWPO-RL0)
+
+## Future Work
+
+- Improve model accuracy by retraining on a more balanced dataset. The current training data is highly imbalanced, especially for rare dark-pattern categories.
 
 ## AI Use Disclaimer
 

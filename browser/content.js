@@ -1,8 +1,9 @@
-const chunkRanges = new Map()
-const CHUNK_SIZE = 4
-const CHUNK_OVERLAP = 2
-const CHUNK_STEP = CHUNK_SIZE - CHUNK_OVERLAP
+const blockRanges = new Map()
 const API_REEXTRACT_DELAY_MS = 250
+const BLOCK_SELECTOR = [
+    "p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "button", "a", "label",
+    "blockquote", "figcaption", "summary", "dt", "dd", "div", "section", "article"
+].join(", ")
 let highlightedRanges = []
 let paintData = {}
 let tooltipHost
@@ -18,9 +19,9 @@ function OnPageLoads(){
 
 function extractPageText(){
     const extracted = {}
-    const uniqueChunkIds = new Map()
-    const words = []
-    chunkRanges.clear()
+    const uniqueBlocksByText = new Map()
+    const blockContent = new Map()
+    blockRanges.clear()
 
     if (!document.body) return
 
@@ -28,33 +29,43 @@ function extractPageText(){
     let node
     while ((node = walker.nextNode())) {
         const element = node.parentElement
-        if (!element || element.closest("script, style, noscript, template")) continue
+        if (!element || element.closest("script, style, noscript, template") || !isVisibleText(element)) continue
 
-        const text = node.textContent
+        // Keep each text node with its nearest block instead of flattening the whole page.
+        const block = element.closest(BLOCK_SELECTOR) ?? (element === document.body ? null : element)
+        if (!block) continue
+
+        let content = blockContent.get(block)
+        if (!content) {
+            content = { words: [], ranges: [] }
+            blockContent.set(block, content)
+        }
+
         const wordPattern = /\S+/g
         let match
-        while ((match = wordPattern.exec(text)) !== null) {
-            words.push({word: match[0], node, start: match.index, end: match.index + match[0].length})
+        while ((match = wordPattern.exec(node.textContent)) !== null) {
+            content.words.push(match[0])
+
+            const range = document.createRange()
+            range.setStart(node, match.index)
+            range.setEnd(node, match.index + match[0].length)
+            content.ranges.push(range)
         }
     }
-    for (let start = 0; start + CHUNK_SIZE <= words.length; start += CHUNK_STEP) {
-        const chunkWords = words.slice(start, start + CHUNK_SIZE)
-        const text = chunkWords.map(({word}) => word).join(" ")
-        const normalizedText = text.toLowerCase()
-        let chunkId = uniqueChunkIds.get(normalizedText)
 
-        if (!chunkId) {
-            chunkId = `chunk-${uniqueChunkIds.size}`
-            uniqueChunkIds.set(normalizedText, chunkId)
-            extracted[chunkId] = text
-            chunkRanges.set(chunkId, [])
+    for (const content of blockContent.values()) {
+        const text = content.words.join(" ")
+        const normalizedText = text.toLowerCase()
+        let blockId = uniqueBlocksByText.get(normalizedText)
+
+        if (blockId === undefined) {
+            blockId = `block-${uniqueBlocksByText.size}`
+            uniqueBlocksByText.set(normalizedText, blockId)
+            extracted[blockId] = text
+            blockRanges.set(blockId, [])
         }
 
-        const range = document.createRange()
-        range.setStart(chunkWords[0].node, chunkWords[0].start)
-        const lastWord = chunkWords[CHUNK_SIZE - 1]
-        range.setEnd(lastWord.node, lastWord.end)
-        chunkRanges.get(chunkId).push(range)
+        blockRanges.get(blockId).push(...content.ranges)
     }
 
     chrome.runtime.sendMessage({
@@ -100,9 +111,9 @@ function paintDarkPatterns(){
         Object.values(DARK_PATTERNS).map((pattern) => [pattern, []])
     )
 
-    for(const [chunkId,type] of Object.entries(paintData)) {
+    for(const [blockId,type] of Object.entries(paintData)) {
         if (!Object.hasOwn(rangesByPattern, type)) continue
-        rangesByPattern[type].push(...(chunkRanges.get(chunkId) ?? []))
+        rangesByPattern[type].push(...(blockRanges.get(blockId) ?? []))
     }
 
     for (const [pattern, ranges] of Object.entries(rangesByPattern)) {
@@ -111,9 +122,9 @@ function paintDarkPatterns(){
         }
     }
 
-    highlightedRanges = Object.entries(paintData).flatMap(([chunkId, pattern]) => {
+    highlightedRanges = Object.entries(paintData).flatMap(([blockId, pattern]) => {
         if (!Object.hasOwn(rangesByPattern, pattern)) return []
-        return (chunkRanges.get(chunkId) ?? []).map((range) => ({range, pattern}))
+        return (blockRanges.get(blockId) ?? []).map((range) => ({range, pattern}))
     })
 }
 
@@ -130,6 +141,21 @@ function unpaintDarkPatterns(){
 
 function getHighlightName(pattern){
     return `nicetry-${pattern.toLowerCase().replace(/\s+/g, "-")}`
+}
+
+function isVisibleText(element){
+    for (let current = element; current; current = current.parentElement) {
+        if (current.hidden || current.getAttribute("aria-hidden") === "true") return false
+
+        const style = window.getComputedStyle(current)
+        if (style.display === "none" || style.contentVisibility === "hidden" || style.opacity === "0") {
+            return false
+        }
+        if (current === element && ["hidden", "collapse"].includes(style.visibility)) return false
+        if (current === document.body) break
+    }
+
+    return true
 }
 
 function getCaretPosition(x, y){
