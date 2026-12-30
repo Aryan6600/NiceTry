@@ -50,3 +50,9 @@ AI tools used:
 
 - **Anik Kumar ([anikkumarbest](https://github.com/anikkumarbest))** - Trained the ML model for classifying text as dark patterns, converted it to ONNX format.
 - **Aryan Tiwari ([Aryan6600](https://github.com/Aryan6600))** - Built the extension frontend and embedded the trained model in the extension.
+
+## Code Walkthrough
+
+### Watch both contributors explain the NiceTry code:
+
+[![Video thumbnail: NiceTry contributors explain the code](https://img.youtube.com/vi/7TNh3Q2tnWs/hqdefault.jpg)](https://youtu.be/7TNh3Q2tnWs)
