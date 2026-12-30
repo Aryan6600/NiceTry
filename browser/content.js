@@ -4,6 +4,7 @@ const CHUNK_OVERLAP = 2
 const CHUNK_STEP = CHUNK_SIZE - CHUNK_OVERLAP
 const API_REEXTRACT_DELAY_MS = 250
 let highlightedRanges = []
+let paintData = {}
 let tooltipHost
 let tooltipLabel
 
@@ -27,22 +28,27 @@ function extractPageText(){
     let node
     while ((node = walker.nextNode())) {
         const element = node.parentElement
-        if (!element || element.closest("script, style, noscript, template")) continue
+        if (!element || element.closest("script, style, noscript, template") || !isVisibleText(element)) continue
 
-        const text = node.textContent
         const wordPattern = /\S+/g
         let match
-        while ((match = wordPattern.exec(text)) !== null) {
-            words.push({word: match[0], node, start: match.index, end: match.index + match[0].length})
+        while ((match = wordPattern.exec(node.textContent)) !== null) {
+            words.push({
+                word: match[0],
+                node,
+                start: match.index,
+                end: match.index + match[0].length
+            })
         }
     }
+
     for (let start = 0; start + CHUNK_SIZE <= words.length; start += CHUNK_STEP) {
         const chunkWords = words.slice(start, start + CHUNK_SIZE)
         const text = chunkWords.map(({word}) => word).join(" ")
         const normalizedText = text.toLowerCase()
         let chunkId = uniqueChunkIds.get(normalizedText)
 
-        if (!chunkId) {
+        if (chunkId === undefined) {
             chunkId = `chunk-${uniqueChunkIds.size}`
             uniqueChunkIds.set(normalizedText, chunkId)
             extracted[chunkId] = text
@@ -59,51 +65,67 @@ function extractPageText(){
     chrome.runtime.sendMessage({
         type: "PAGE_TEXT_EXTRACTED",
         data: extracted
-    });
+    }).then((response) => {
+        if (response?.error) {
+            console.error("Could not classify page text", response.error)
+            return
+        }
+
+        if (!response || typeof response.paint !== "boolean" ||
+            response.data === null || typeof response.data !== "object" || Array.isArray(response.data)) {
+            console.error("Background returned an invalid page-classification response", response)
+            return
+        }
+
+        // Keep the latest results locally so the popup only needs to request a repaint.
+        paintData = response.data
+        // The background's response avoids a separate paint-message round trip.
+        if (response.paint) paintDarkPatterns()
+    }).catch((error) => {
+        console.error("Could not request page text classification", error)
+    })
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (message.type === "PAINT_DARK_PATTERNS") {
-        paintDarkPatterns(message.data)
-    } else if (message.type === "UNPAINT_DARK_PATTERNS") {
+    if (message.type === "UNPAINT_DARK_PATTERNS") {
         unpaintDarkPatterns()
     } else if (message.type === "API_REQUEST_COMPLETED") {
         window.setTimeout(extractPageText, API_REEXTRACT_DELAY_MS)
     }
 });
 
-function paintDarkPatterns(dictionary){
+function paintDarkPatterns(){
     if (!window.CSS?.highlights || typeof Highlight === "undefined") {
         console.error("CSS Custom Highlights are not supported in this browser")
         return
     }
 
     unpaintDarkPatterns()
-    const rangesByPattern = {
-        Urgency: [],
-        Misdirection: []
-    }
+    const rangesByPattern = Object.fromEntries(
+        Object.values(DARK_PATTERNS).map((pattern) => [pattern, []])
+    )
 
-    for(const [chunkId,type] of Object.entries(dictionary)) {
+    for(const [chunkId,type] of Object.entries(paintData)) {
         if (!Object.hasOwn(rangesByPattern, type)) continue
         rangesByPattern[type].push(...(chunkRanges.get(chunkId) ?? []))
     }
 
     for (const [pattern, ranges] of Object.entries(rangesByPattern)) {
         if (ranges.length > 0) {
-            window.CSS.highlights.set(`nicetry-${pattern.toLowerCase()}`, new Highlight(...ranges))
+            window.CSS.highlights.set(getHighlightName(pattern), new Highlight(...ranges))
         }
     }
 
-    highlightedRanges = Object.entries(dictionary).flatMap(([chunkId, pattern]) => {
+    highlightedRanges = Object.entries(paintData).flatMap(([chunkId, pattern]) => {
         if (!Object.hasOwn(rangesByPattern, pattern)) return []
         return (chunkRanges.get(chunkId) ?? []).map((range) => ({range, pattern}))
     })
 }
 
 function unpaintDarkPatterns(){
-    window.CSS?.highlights?.delete("nicetry-urgency")
-    window.CSS?.highlights?.delete("nicetry-misdirection")
+    Object.values(DARK_PATTERNS).forEach((pattern) => {
+        window.CSS?.highlights?.delete(getHighlightName(pattern))
+    })
     highlightedRanges = []
     hideTooltip()
     document.querySelectorAll("[data-nicetry-pattern]").forEach((tag) => {
@@ -111,14 +133,46 @@ function unpaintDarkPatterns(){
     })
 }
 
+function getHighlightName(pattern){
+    return `nicetry-${pattern.toLowerCase().replace(/\s+/g, "-")}`
+}
+
+function isValidBoundaryPoint(node, offset){
+    if (!node || !Number.isInteger(offset) || offset < 0) return false
+
+    const boundaryLength = typeof node.length === "number"
+        ? node.length
+        : node.childNodes.length
+    return offset <= boundaryLength
+}
+
+function isVisibleText(element){
+    for (let current = element; current; current = current.parentElement) {
+        if (current.hidden || current.getAttribute("aria-hidden") === "true") return false
+
+        const style = window.getComputedStyle(current)
+        if (style.display === "none" || style.contentVisibility === "hidden" || style.opacity === "0") {
+            return false
+        }
+        if (current === element && ["hidden", "collapse"].includes(style.visibility)) return false
+        if (current === document.body) break
+    }
+
+    return true
+}
+
 function getCaretPosition(x, y){
     if (document.caretPositionFromPoint) {
         const position = document.caretPositionFromPoint(x, y)
-        if (position) return {node: position.offsetNode, offset: position.offset}
+        if (position && isValidBoundaryPoint(position.offsetNode, position.offset)) {
+            return {node: position.offsetNode, offset: position.offset}
+        }
     }
 
     const range = document.caretRangeFromPoint?.(x, y)
-    if (range) return {node: range.startContainer, offset: range.startOffset}
+    if (range && isValidBoundaryPoint(range.startContainer, range.startOffset)) {
+        return {node: range.startContainer, offset: range.startOffset}
+    }
     return null
 }
 

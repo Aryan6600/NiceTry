@@ -19,9 +19,13 @@ chrome.tabs.query({active: true, currentWindow: true}, ([tab]) => {
         patternTotal.textContent = patternEntries.length
         setToggleState(stopped)
 
-        const counts = {}
+        const counts = Object.fromEntries(
+            Object.values(DARK_PATTERNS).map((pattern) => [pattern, 0])
+        )
         patternEntries.forEach((pattern) => {
-            counts[pattern] = (counts[pattern] ?? 0) + 1
+            if (Object.hasOwn(counts, pattern)) {
+                counts[pattern] += 1
+            }
         })
 
         patternGrid.replaceChildren()
@@ -46,9 +50,9 @@ chrome.tabs.query({active: true, currentWindow: true}, ([tab]) => {
             const shouldStop = scanToggle.getAttribute("aria-pressed") === "true"
             try {
                 await chrome.storage.session.set({[stoppedKey]: shouldStop})
+                // The content script keeps predictions locally; only send the toggle command.
                 await chrome.tabs.sendMessage(tab.id, {
-                    type: shouldStop ? "UNPAINT_DARK_PATTERNS" : "PAINT_DARK_PATTERNS",
-                    data: patterns
+                    type: shouldStop ? "UNPAINT_DARK_PATTERNS" : "PAINT_DARK_PATTERNS"
                 })
                 setToggleState(shouldStop)
             } catch (error) {
